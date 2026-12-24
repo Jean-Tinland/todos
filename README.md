@@ -27,7 +27,7 @@ This approach makes your data:
 ## Dependencies & requirements
 
 - npm
-- node >= 18.18
+- node >= 20.9
 - pm2
 
 ## Installation

@@ -28,15 +28,18 @@ export default function Journal({
 }: Props) {
   const snackbar = useSnackbar();
   const [recentGroups, setRecentGroups] = React.useState<TodoGroup[]>(groups);
+  const [previousGroups, setPreviousGroups] =
+    React.useState<TodoGroup[]>(groups);
   const [oldGroups, setOldGroups] = React.useState<TodoGroup[]>([]);
   const [loadingMore, setLoadingMore] = React.useState(false);
   const [nextReference, setNextReference] = React.useState(() =>
     shiftDateKey(toDateKey(new Date()), -groups.length),
   );
 
-  React.useEffect(() => {
+  if (groups !== previousGroups) {
+    setPreviousGroups(groups);
     setRecentGroups(groups);
-  }, [groups]);
+  }
 
   const journal = React.useMemo(
     () => [...oldGroups, ...recentGroups],
@@ -82,7 +85,7 @@ export default function Journal({
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, nextReference, snackbar]);
+  }, [loadingMore, nextReference, snackbar, addLoadedGroups]);
 
   const loadFirstPast = React.useCallback(async () => {
     if (loadingMore) return;
@@ -102,7 +105,7 @@ export default function Journal({
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, nextReference, snackbar]);
+  }, [loadingMore, nextReference, snackbar, addLoadedGroups]);
 
   const toggleDone = React.useCallback(
     async (day: string, id: number, done: boolean) => {
@@ -115,53 +118,6 @@ export default function Journal({
         snackbar.show({
           type: "error",
           message: "Failed to update todo",
-          filler: false,
-        });
-      } finally {
-        setLoading(false);
-      }
-    },
-    [loading, setLoading, onRefresh, snackbar],
-  );
-
-  const deleteTodo = React.useCallback(
-    async (day: string, id: number) => {
-      if (loading) return;
-      setLoading(true);
-      try {
-        await API.deleteTodo(day, id);
-        mutateGroups({ day, id }, () => null);
-        snackbar.show({
-          type: "success",
-          message: "Todo deleted",
-          filler: false,
-        });
-      } catch {
-        snackbar.show({
-          type: "error",
-          message: "Failed to delete todo",
-          filler: false,
-        });
-      } finally {
-        setLoading(false);
-      }
-    },
-    [loading, setLoading, snackbar],
-  );
-
-  const transferToToday = React.useCallback(
-    async (sourceDate: string, id: number) => {
-      if (loading) return;
-      setLoading(true);
-      try {
-        await API.transferTodo(sourceDate, id);
-        await onRefresh();
-        mutateOldGroups(sourceDate, id);
-        snackbar.show({ type: "success", message: "Todo moved to today" });
-      } catch {
-        snackbar.show({
-          type: "error",
-          message: "Failed to transfer todo",
           filler: false,
         });
       } finally {
@@ -212,6 +168,53 @@ export default function Journal({
       );
     },
     [],
+  );
+
+  const deleteTodo = React.useCallback(
+    async (day: string, id: number) => {
+      if (loading) return;
+      setLoading(true);
+      try {
+        await API.deleteTodo(day, id);
+        mutateGroups({ day, id }, () => null);
+        snackbar.show({
+          type: "success",
+          message: "Todo deleted",
+          filler: false,
+        });
+      } catch {
+        snackbar.show({
+          type: "error",
+          message: "Failed to delete todo",
+          filler: false,
+        });
+      } finally {
+        setLoading(false);
+      }
+    },
+    [loading, setLoading, snackbar, mutateGroups],
+  );
+
+  const transferToToday = React.useCallback(
+    async (sourceDate: string, id: number) => {
+      if (loading) return;
+      setLoading(true);
+      try {
+        await API.transferTodo(sourceDate, id);
+        await onRefresh();
+        mutateOldGroups(sourceDate, id);
+        snackbar.show({ type: "success", message: "Todo moved to today" });
+      } catch {
+        snackbar.show({
+          type: "error",
+          message: "Failed to transfer todo",
+          filler: false,
+        });
+      } finally {
+        setLoading(false);
+      }
+    },
+    [loading, setLoading, onRefresh, snackbar, mutateOldGroups],
   );
 
   // Group items by date for display (today first, then older descending)

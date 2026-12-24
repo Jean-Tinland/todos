@@ -42,6 +42,7 @@ export default function Icon({ code, ...props }: Props) {
         };
       }
     } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Show icons when IntersectionObserver is unavailable.
       setInView(true);
     }
   }, [inView]);
